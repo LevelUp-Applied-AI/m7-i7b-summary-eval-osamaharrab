@@ -13,6 +13,12 @@ make summarize    # runs full pipeline; first run downloads ~250 MB
 
 The first call to `pipeline("summarization", ...)` downloads the model. Plan ~3 minutes for the first run; subsequent runs use cached weights. The full evaluation on 120 articles completes in ~6–8 minutes on CPU after the model is cached.
 
+## Reproducibility notes
+
+This evaluation uses the default summarization model `sshleifer/distilbart-cnn-6-6`, loaded from Hugging Face Hub at runtime through the Transformers summarization pipeline. It is a compact, distilled BART sequence-to-sequence summarizer trained for CNN/DailyMail-style abstractive news summaries. The repo intentionally does not include model weights; the pipeline downloads or reuses the local Hugging Face cache when `make summarize` runs. For CI or local experiments, `SUMM_MODEL_FOR_CI` can override the default model id without changing `summarize.py`.
+
+The evaluated corpus is the 120-article M6 tech / entertainment / digital-culture news summarization subset in `data/tech_news_articles.csv`, paired with editor-authored reference summaries from `data/tech_news_summaries_reference.csv`. Re-run the full evaluation with `make summarize`; it writes `summary_predictions.csv` with one row per evaluated article and `summary_metrics.json` with aggregate ROUGE-1, ROUGE-2, and ROUGE-L F1 for the same run.
+
 ## What you will produce
 
 Committed:
