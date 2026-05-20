@@ -1,91 +1,65 @@
-# Module 7 Integrated Evaluation Report — Fine-Tuning vs. Pre-Trained Inference
-
-> The Module 7 deliverable. Synthesizes Lab 7A (fine-tuning), Integration 7A (domain shift), Lab 7B (QA), and Integration 7B (summarization).
->
-> **Replace this template's placeholders with your numbers and analysis. Each of the six numbered sections below is required.** Section 7 (Challenge Extensions) is optional — only required if you complete one or more challenge tiers from the learner guide.
-
----
+# Module 7 Integrated Evaluation Report: Fine-Tuning vs. Pre-Trained Inference
 
 ## 1. Comparison Table
 
-Paste your numbers from `metrics.json` (Lab 7A), `qa_metrics.json` (Lab 7B), and `summary_metrics.json` (this integration). The TA cross-checks that these match your submitted files.
-
 | Task | Approach | Model | Training cost | Inference cost | Quality metric | Value |
 |---|---|---|---|---|---|---|
-| Sentiment classification (Lab 7A) | Fine-tuning | DistilBERT | ~30 min CPU + 3K labels | ~50 ms / example | Macro-F1 | _(your number)_ |
-| Domain transfer (Integration 7A) | Fine-tuned model out-of-domain | (same) | already trained | ~50 ms / example | Domain-shift judgment | _(qualitative)_ |
-| Extractive QA (Lab 7B) | Pre-trained inference | distilbert-base-cased-distilled-squad | 0 | ~50 ms / example | EM / token-F1 | _(your numbers)_ |
-| Summarization (Integration 7B) | Pre-trained inference | distilbart-cnn-6-6 | 0 | ~3 sec / example | ROUGE-1 / 2 / L F1 | _(your numbers)_ |
+| Sentiment classification (Lab 7A) | Fine-tuning | DistilBERT | ~30 min CPU + 3K labels | ~50 ms / example | Accuracy / Macro-F1 | 0.6234 / 0.6200 |
+| Domain transfer of fine-tuned classifier (Integration 7A) | Fine-tuned model on out-of-domain text | DistilBERT | already trained | ~50 ms / example | Domain-shift judgment | Unreliable for production: neutral/negative skew and weak calibration on news |
+| Extractive QA (Lab 7B) | Pre-trained inference | distilbert-base-cased-distilled-squad | 0 | ~50 ms / example | EM / token-F1 | 0.3440 / 0.4611 |
+| Abstractive summarization (Integration 7B) | Pre-trained inference | sshleifer/distilbart-cnn-6-6 | 0 | ~3 sec / example | ROUGE-1 / 2 / L F1 | 0.3683 / 0.1578 / 0.2663 |
 
 ## 2. Findings
 
-3–5 bullet points characterizing what each approach excels at and where it breaks. Tied to your specific numbers.
-
-- _(finding 1)_
-- _(finding 2)_
-- _(finding 3)_
+- Fine-tuning produced the strongest task-specific result on app-review sentiment, but only modestly: 0.6234 accuracy and 0.6200 macro-F1. Negative and positive were solid; neutral was the weak spot at 0.4669 F1.
+- Domain shift hit hard. On news, the app-review classifier leaned neutral/negative, with 464 neutral, 396 negative, 173 positive, and only 0.6285 mean confidence.
+- Pre-trained QA was fast and cheap, but not strong enough for blind trust: 0.3440 EM and 0.4611 token-F1.
+- Summarization was useful out of the box, but fragile: ROUGE-1 / 2 / L landed at 0.3683 / 0.1578 / 0.2663, and one high-ROUGE case still changed a key fact.
 
 ## 3. Faithfulness Check
 
-Pick three summaries from `summary_predictions.csv` (one high-ROUGE, one mid-ROUGE, one low-ROUGE). For each:
-
-- Quote the article excerpt and the predicted summary.
-- Mark whether the summary is faithful (every claim in the summary appears in the article).
-- Comment on what ROUGE caught or missed for this case.
-
 ### Example A — high ROUGE
 
-> Article excerpt: _(quote)_
-> Predicted summary: _(quote)_
-> ROUGE-1: _(value)_; ROUGE-2: _(value)_; ROUGE-L: _(value)_
-> Faithful? _(yes/no + brief commentary)_
+> Article excerpt: "John Mayer has bowed out of a series of concerts after suffering from 'something next to my vocal cords called a granuloma'... the condition... had prevented him from going ahead with the performances... 'Born and Raised' also will be delayed."
+>
+> Predicted summary: "John Mayer has suffered from a granuloma, a small area of tissue inflammation in the lungs. The singer and songwriter said he had undergone months of monitoring. His soon-to-be-released album 'Born and Raised' also will be delayed."
+>
+> ROUGE-1: 0.6575; ROUGE-2: 0.4507; ROUGE-L: 0.6027
+>
+> Faithful? No. The summary moves the granuloma from next to Mayer's vocal cords to his lungs. ROUGE loved the overlap and missed the medical-location error.
 
 ### Example B — mid ROUGE
 
-_(same structure)_
+> Article excerpt: "Sasha and Malia Obama had front row seats for Monday night's Kids' Inaugural Concert... Miley Cyrus, Demi Lovato, Bow Wow, the Jonas Brothers and others performed... Michelle Obama... called on the young people to play a part in their country's future now."
+>
+> Predicted summary: "Michelle Obama calls on young people to play a part in their country's future now. Thousands of kids danced and yelled in Washington's Verizon Center. Miley Cyrus, Demi Lovato, Bow Wow, the Jonas Brothers and others performed. Michelle Obama: 'Are we ready to go?'"
+>
+> ROUGE-1: 0.4176; ROUGE-2: 0.1798; ROUGE-L: 0.2418
+>
+> Faithful? Yes. It captures the core event but drops side details. ROUGE caught the missing coverage, but not the difference between harmless omission and real risk.
 
 ### Example C — low ROUGE
 
-_(same structure)_
+> Article excerpt: "Although this is a challenging market for new grads, remember: Attitude can be the key to your success... what lies ahead is an extremely challenging and competitive job market."
+>
+> Predicted summary: "New grads are looking for jobs near their college or hometowns. Indianapolis, Philadelphia and Cincinnati are the top cities for new grads. The list is based on the ranking of the top U.S. cities with the highest concentration of young adults."
+>
+> ROUGE-1: 0.1282; ROUGE-2: 0.0000; ROUGE-L: 0.0769
+>
+> Faithful? Yes. The low score may be driven by a mismatched or poorly aligned reference, not necessarily by an unfaithful summary. This is the sharpest warning: bad references can make a good summary look bad.
 
 ## 4. Production Decision Matrix
 
-For each scenario, recommend fine-tuning or pre-trained inference. **Justify with one specific sentence tied to your measured numbers.**
-
 | Scenario | Recommendation | Justification |
 |---|---|---|
-| Real-time app store review triage dashboard for a product team | _(your call)_ | _(your justification)_ |
-| Daily tech / entertainment news summary digest for an internal newsroom | _(your call)_ | _(your justification)_ |
-| Domain-expert QA on legal contracts | _(your call)_ | _(your justification)_ |
+| Real-time app-review sentiment dashboard for a trading desk | Fine-tuning | Use the fine-tuned model only as a decision-support signal, not an automated trading trigger, because 0.6200 macro-F1 is too weak for direct financial action. |
+| Internal tech / entertainment news summary digest for a newsroom team | Pre-trained inference | Use pre-trained summarization for draft digests because it costs no training data, but keep editors in the loop after 0.3683 / 0.1578 / 0.2663 ROUGE and the faithfulness miss. |
+| Domain-expert QA on legal contracts | Fine-tuning | Fine-tune because generic QA only reached 0.3440 EM and 0.4611 F1 on easier tech-news QA, far below the bar for legal work. |
 
 ## 5. What You Would Do Differently
 
-One paragraph on what you would change about your approach if you had a labeled summarization dataset for the tech/entertainment news domain. Be concrete — what investment would meaningfully change the numbers?
-
-_(your paragraph)_
+With labeled tech and entertainment summaries, I would fine-tune the summarizer and build a small factuality audit set beside ROUGE. The target is not prettier summaries; it is fewer dangerous compressions, like the John Mayer example where a high-overlap summary moved a medical condition to the wrong place.
 
 ## 6. Limits of the Evaluation
 
-One paragraph on what these numbers do **not** tell you. Faithfulness, calibration, latency under load, etc. Pick the limits that matter most for the production scenarios in Section 4.
-
-_(your paragraph)_
-
----
-
-<!--
-Section 7 below is **optional** — only required if you complete one or more challenge tiers (see the integration's learner guide → "Challenge Extensions").
-- Tier 1 — Cross-Modal Speech-to-Text → fill in Section 7.1
-- Tier 3 — Summarizer Pareto Frontier → fill in Section 7.2
-- Tier 2 — Faithfulness Audit at Scale → rewrites Section 3 above (does NOT add to Section 7)
-Delete this Section 7 block if you are not completing any challenge tier.
--->
-
-## 7. Challenge Extensions (optional)
-
-### 7.1 — Cross-Modal Observation (Tier 1, if completed)
-
-_(your paragraph + 3-clip "what the model heard wrong" table; also add a new row to the Section 1 comparison table using your corpus WER from `asr_metrics.json`)_
-
-### 7.2 — Multi-Model Production Selection (Tier 3, if completed)
-
-_(your Pareto-plot embed or precise prose description + per-scenario model recommendations grounded in measured ROUGE-L / latency from `model_comparison.csv`)_
+The biggest limit is simple: the metrics are not the product risk. ROUGE missed a serious faithfulness error and punished a likely reference mismatch; EM and token-F1 do not measure confidence or abstention. The latency numbers are also single-request estimates, not load tests, so they compare models but do not certify production readiness.
